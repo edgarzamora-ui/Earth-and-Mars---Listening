@@ -1,47 +1,40 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Listening Exercise</title>
+<title>Earth and Mars – Listening</title>
 
 <style>
   body {
     font-family: Arial, sans-serif;
     background: #ffffff;
     margin: 0;
-    padding: 20px;
+    padding: 16px;
     color: #333;
   }
-
   .player {
     max-width: 600px;
     margin: auto;
-    padding: 20px;
-    border-left: 4px solid #c62828;
-    background: #fafafa;
   }
-
   h2 {
-    margin-top: 0;
+    margin: 0 0 6px;
     font-size: 20px;
   }
-
-  audio {
-    width: 100%;
-    margin: 15px 0;
-  }
-
-  #counter {
+  #reminder {
+    margin: 0;
     font-size: 14px;
     color: #555;
   }
-
+  audio {
+    width: 100%;
+    margin-top: 12px;
+  }
   #message {
-    font-weight: bold;
-    color: #c62828;
+    margin: 10px 0 0;
     font-size: 14px;
+    font-weight: bold;
+    color: #333;
   }
 </style>
 </head>
@@ -49,62 +42,77 @@
 <body>
 
 <div class="player">
-  <h2>Listening Section</h2>
+  <h2>Earth and Mars – Listening</h2>
+  <p id="reminder"></p>
 
-  <p>Listen carefully to the recording.
-  You can listen to it a maximum of two times.</p>
-
-  <audio id="audio" controls>
+  <audio id="audio" controls controlsList="nodownload">
     <source src="listening.mp3" type="audio/mpeg">
     Your browser does not support audio.
   </audio>
 
-  <p id="counter">Plays remaining: 2</p>
   <p id="message"></p>
 </div>
 
 <script>
 const audio = document.getElementById("audio");
-const counter = document.getElementById("counter");
+const reminder = document.getElementById("reminder");
 const message = document.getElementById("message");
 
-// Unique identifier for this recording
-const storageKey = "listening_exam_recording_01";
+const MAX_PLAYS = 2;
+const storageKey = "listening_exam_earth_and_mars";
 
-let plays = Number(localStorage.getItem(storageKey) || 0);
-let locked = plays >= 2;
+function readPlays() {
+  try { return Number(localStorage.getItem(storageKey)) || 0; }
+  catch (e) { return 0; }
+}
+function savePlays(n) {
+  try { localStorage.setItem(storageKey, n); }
+  catch (e) {}
+}
 
-function updateDisplay() {
-  const remaining = Math.max(0, 2 - plays);
+let plays = readPlays();
+let playing = false; // true mientras una escucha contada está en curso
 
-  counter.textContent = "Plays remaining: " + remaining;
+function lock() {
+  audio.pause();
+  audio.removeAttribute("controls");
+  audio.style.display = "none";
+  message.textContent = "You have used both listening attempts.";
+}
 
-  if (locked) {
-    message.textContent = "You have used both listening attempts.";
-    audio.pause();
-    audio.currentTime = 0;
-    audio.removeAttribute("controls");
-  }
+function update() {
+  const remaining = Math.max(0, MAX_PLAYS - plays);
+  reminder.textContent =
+    "You can listen to this recording only twice. Plays remaining: " + remaining;
+  if (plays >= MAX_PLAYS && !playing) lock();
 }
 
 audio.addEventListener("play", function () {
-  if (locked) {
-    audio.pause();
+  if (plays >= MAX_PLAYS && !playing) {
+    lock();
     return;
   }
-
-  plays++;
-  localStorage.setItem(storageKey, plays);
-
-  if (plays >= 2) {
-    locked = true;
+  if (!playing) {
+    playing = true;
+    plays++;
+    savePlays(plays);
+    update();
   }
-
-  updateDisplay();
 });
 
-updateDisplay();
+audio.addEventListener("ended", function () {
+  playing = false;
+  if (plays >= MAX_PLAYS) {
+    lock();
+  } else {
+    audio.currentTime = 0;
+  }
+});
+
+update();
 </script>
 
+</body>
+</html>
 </body>
 </html>
